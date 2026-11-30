@@ -93,15 +93,14 @@ func (s *service) Book(ctx context.Context, command BookCommand) (BookReceipt, e
 			"This slot was offered to move an existing appointment, so it cannot book a new one. Please check availability again for a new visit.",
 		)
 	}
-	return s.book(ctx, booking)
-}
-
-func (s *service) book(ctx context.Context, booking bookingContext) (BookReceipt, error) {
 	prepared, err := s.prepareBooking(ctx, booking)
 	if err != nil {
 		return BookReceipt{}, err
 	}
+	return s.writeBooking(ctx, prepared)
+}
 
+func (s *service) writeBooking(ctx context.Context, prepared preparedBooking) (BookReceipt, error) {
 	appointmentID, err := s.records.BookAppointment(ctx, advancedmd.Booking{
 		PatientID:                 prepared.patientID.Int(),
 		FacilityID:                prepared.office.FacilityID,
