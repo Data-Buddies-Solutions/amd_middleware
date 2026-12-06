@@ -32,6 +32,7 @@ type PatientDemographics struct {
 	InsuranceNote       string
 	DOB                 string
 	InsuranceStateKnown bool
+	BadDebt             bool
 }
 
 type PatientAppointment struct {
