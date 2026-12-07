@@ -2,6 +2,7 @@ package scheduling
 
 import (
 	"context"
+	"sync"
 
 	"advancedmd-token-management/internal/advancedmd"
 	"advancedmd-token-management/internal/domain"
@@ -42,10 +43,25 @@ func (s *service) Reschedule(ctx context.Context, command BookCommand) (Reschedu
 	if !booking.office.AllowsAppointmentType(policy.AppointmentTypeID, booking.token.Routing) {
 		return RescheduleReceipt{}, schedulingError("The destination does not support the existing appointment type.")
 	}
-	if err := s.verifyRescheduleOriginal(ctx, policy); err != nil {
+	var running sync.WaitGroup
+	defer running.Wait()
+	prepareCtx, cancelPrepare := context.WithCancel(ctx)
+	defer cancelPrepare()
+	originalChecked := startRead(&running, func() (struct{}, error) {
+		err := s.verifyRescheduleOriginal(ctx, policy)
+		if err != nil {
+			cancelPrepare()
+		}
+		return struct{}{}, err
+	})
+	prepared, prepareErr := s.prepareBooking(prepareCtx, booking)
+	if _, err := originalChecked(); err != nil {
 		return RescheduleReceipt{}, err
 	}
-	replacement, err := s.book(ctx, booking)
+	if prepareErr != nil {
+		return failedReplacementReceipt(prepareErr), nil
+	}
+	replacement, err := s.writeBooking(ctx, prepared)
 	if err != nil {
 		return failedReplacementReceipt(err), nil
 	}
