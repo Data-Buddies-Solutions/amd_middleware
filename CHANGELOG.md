@@ -4,6 +4,18 @@ Release Please owns new versioned sections at the top of this file. The dated
 `[Unreleased]` sections below predate the automation and remain as historical
 records.
 
+## [11.2.0](https://github.com/Data-Buddies-Solutions/amd_middleware/compare/v11.1.0...v11.2.0) (2026-12-07)
+
+
+### Features
+
+* **patient:** flag bad-debt patients on resolve ([#350](https://github.com/Data-Buddies-Solutions/amd_middleware/issues/350)) ([8896754](https://github.com/Data-Buddies-Solutions/amd_middleware/commit/8896754b018d8aae34f711ecd820f74954e0c74d))
+
+
+### Performance Improvements
+
+* **scheduling:** check the original appointment while reschedule's booking reads run ([#349](https://github.com/Data-Buddies-Solutions/amd_middleware/issues/349)) ([cad792b](https://github.com/Data-Buddies-Solutions/amd_middleware/commit/cad792b3643da3a3ce99d258025d320a507833fa))
+
 ## [11.1.0](https://github.com/Data-Buddies-Solutions/amd_middleware/compare/v11.0.1...v11.1.0) (2026-11-16)
 
 
