@@ -185,6 +185,7 @@
         "appointments.visitType",
         "appointmentsMessage",
         "appointmentsStatus",
+        "badDebt",
         "dob",
         "insuranceCarrier",
         "insuranceCarrierId",

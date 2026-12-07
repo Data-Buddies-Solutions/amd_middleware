@@ -674,6 +674,10 @@ plan (AdvancedMD `insnote`). Staff often name the specific plan there when the
 carrier is shared, such as a TPA. The voice agent reasons over it; digit runs of
 four or more are masked and the note is capped at 300 characters.
 
+A verified result also includes `badDebt: true` when AdvancedMD marks the patient
+inactive as bad debt (`@inactivedescription` "BAD DEBT", spaces and case ignored).
+The office does not see these patients until the account is paid.
+
 The AdvancedMD seam retrieves `lookuppatient` with `@name: ",FirstName"` and
 traverses provider pagination, validating page/count evidence. The Patient module
 owns identity validation. See [first-name resolution](internal/patient/first_name.go)

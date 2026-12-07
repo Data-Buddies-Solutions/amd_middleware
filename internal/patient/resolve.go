@@ -316,6 +316,7 @@ func applyDemographics(result *ResolveResult, demographics domain.PatientDemogra
 	result.InsuranceCarrier = demographics.CarrierName
 	result.InsuranceCarrierID = demographics.CarrierID
 	result.InsuranceNote = maskedInsuranceNote(demographics.InsuranceNote)
+	result.BadDebt = demographics.BadDebt
 	if demographics.CarrierID == "" {
 		return
 	}

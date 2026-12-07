@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -279,6 +280,36 @@ func TestAdvancedMDClient_GetDemographic(t *testing.T) {
 	}
 	if !result.InsuranceStateKnown {
 		t.Fatal("Expected complete insurance state")
+	}
+}
+
+func TestAdvancedMDClient_GetDemographic_BadDebtStatus(t *testing.T) {
+	for description, want := range map[string]bool{
+		"BAD DEBT":   true,
+		"BADDEBT":    true,
+		" bad debt ": true,
+		"":           false,
+		"DECEASED":   false,
+	} {
+		t.Run(description, func(t *testing.T) {
+			handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprintf(w, `{"PPMDResults":{"Results":{"patientlist":{"patient":{
+					"@id": "pat123", "@name": "DOE,JANE", "@dob": "08/18/2000",
+					"@inactivestatus": "215", "@inactivedescription": %q,
+					"insplanlist": ""}}}}}`, description)
+			})
+			client, tokenData, cleanup := newTestXMLRPCClient(t, handler)
+			defer cleanup()
+
+			result, err := client.GetDemographic(context.Background(), tokenData, "pat123")
+			if err != nil {
+				t.Fatalf("GetDemographic failed: %v", err)
+			}
+			if result.BadDebt != want {
+				t.Fatalf("BadDebt = %v, want %v", result.BadDebt, want)
+			}
+		})
 	}
 }
 
