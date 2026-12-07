@@ -442,11 +442,12 @@ func providerErrorPresent(value interface{}) bool {
 type amdDemographicResults struct {
 	PatientList struct {
 		Patient struct {
-			ID          string          `json:"@id"`
-			Name        string          `json:"@name"`
-			RespParty   string          `json:"@respparty"`
-			DOB         string          `json:"@dob"`
-			InsPlanList json.RawMessage `json:"insplanlist"`
+			ID                  string          `json:"@id"`
+			Name                string          `json:"@name"`
+			RespParty           string          `json:"@respparty"`
+			DOB                 string          `json:"@dob"`
+			InactiveDescription string          `json:"@inactivedescription"`
+			InsPlanList         json.RawMessage `json:"insplanlist"`
 		} `json:"patient"`
 	} `json:"patientlist"`
 	CarrierList json.RawMessage `json:"carrierlist"`
@@ -505,6 +506,7 @@ func (c *AdvancedMDClient) GetDemographic(ctx context.Context, tokenData *sessio
 		RespPartyID:         patient.RespParty,
 		DOB:                 patient.DOB,
 		InsuranceStateKnown: true,
+		BadDebt:             isBadDebt(patient.InactiveDescription),
 	}
 	activePlan, known := activePrimaryPlan(patient.InsPlanList)
 	if !known {
@@ -523,6 +525,10 @@ func (c *AdvancedMDClient) GetDemographic(ctx context.Context, tokenData *sessio
 		demographics.RespPartyID = activePlan.Subscriber
 	}
 	return demographics, nil
+}
+
+func isBadDebt(inactiveDescription string) bool {
+	return strings.EqualFold(strings.Join(strings.Fields(inactiveDescription), ""), "BADDEBT")
 }
 
 type PatientVisit struct {

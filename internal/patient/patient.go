@@ -105,6 +105,7 @@ type ResolveResult struct {
 	InsuranceCarrier    string                       `json:"insuranceCarrier,omitempty"`
 	InsuranceCarrierID  string                       `json:"insuranceCarrierId,omitempty"`
 	InsuranceNote       string                       `json:"insuranceNote,omitempty"`
+	BadDebt             bool                         `json:"badDebt,omitempty"`
 	AppointmentsStatus  AppointmentsStatus           `json:"appointmentsStatus,omitempty"`
 	Appointments        []Appointment                `json:"appointments"`
 	AppointmentsMessage string                       `json:"appointmentsMessage,omitempty"`

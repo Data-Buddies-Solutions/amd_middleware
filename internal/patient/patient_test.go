@@ -723,6 +723,32 @@ func TestResolveRefreshesKnownPatientByID(t *testing.T) {
 	}
 }
 
+func TestResolveFlagsBadDebtPatient(t *testing.T) {
+	office, _ := domain.LookupOffice("Spring Hill")
+	for _, badDebt := range []bool{true, false} {
+		amd := advancedmdtest.NewAdapter()
+		amd.Demographics["123"] = domain.PatientDemographics{InsuranceStateKnown: true,
+			FullName: "DOE,JANE",
+			DOB:      "01/15/1980",
+			BadDebt:  badDebt,
+		}
+		amd.AppointmentResults["123"] = advancedmdtest.AppointmentResult{
+			Read: advancedmd.AppointmentRead{Complete: true},
+		}
+
+		got, err := patient.New(amd, testAppointmentTokens, testNow).Resolve(context.Background(), patient.ResolveQuery{
+			PatientID: "123",
+			OfficeID:  office.ID,
+		})
+		if err != nil {
+			t.Fatalf("Resolve() error = %v", err)
+		}
+		if got.Status != patient.StatusVerified || got.BadDebt != badDebt {
+			t.Fatalf("Resolve() status=%q badDebt=%v, want verified badDebt=%v", got.Status, got.BadDebt, badDebt)
+		}
+	}
+}
+
 func TestResolveStartsDemographicsAndAppointmentsConcurrently(t *testing.T) {
 	office, _ := domain.LookupOffice("Spring Hill")
 	demographicsStarted := make(chan struct{}, 1)
