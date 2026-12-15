@@ -187,6 +187,7 @@
         "appointmentsStatus",
         "badDebt",
         "dob",
+        "hasCompletedVisit",
         "insuranceCarrier",
         "insuranceCarrierId",
         "insuranceDecision",
