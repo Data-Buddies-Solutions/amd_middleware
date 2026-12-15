@@ -4,6 +4,18 @@ Release Please owns new versioned sections at the top of this file. The dated
 `[Unreleased]` sections below predate the automation and remain as historical
 records.
 
+## [11.3.0](https://github.com/Data-Buddies-Solutions/amd_middleware/compare/v11.2.0...v11.3.0) (2026-12-15)
+
+
+### Features
+
+* **patient:** report whether a resolved patient has a completed visit ([#354](https://github.com/Data-Buddies-Solutions/amd_middleware/issues/354)) ([205856c](https://github.com/Data-Buddies-Solutions/amd_middleware/commit/205856c8997ac40866b88216ca53c9d943535fe1))
+
+
+### Dependencies
+
+* update to Go 1.27.5 and latest modules ([#352](https://github.com/Data-Buddies-Solutions/amd_middleware/issues/352)) ([8a4665c](https://github.com/Data-Buddies-Solutions/amd_middleware/commit/8a4665c9f4760a6962689c2eb677922b27725b5b))
+
 ## [11.2.0](https://github.com/Data-Buddies-Solutions/amd_middleware/compare/v11.1.0...v11.2.0) (2026-12-07)
 
 
