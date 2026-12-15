@@ -218,6 +218,7 @@ func (p *patient) resolvePatientWithDemographics(ctx context.Context, candidate 
 		result.Message = "Patient verified, appointment lookup unavailable"
 		return result, nil
 	}
+	result.HasCompletedVisit = &appointmentsRead.read.CompletedVisit
 
 	if !appointmentsRead.read.Complete {
 		result.ProviderFailure = safeerrors.CategoryInvalidResponse

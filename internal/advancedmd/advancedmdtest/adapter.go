@@ -185,9 +185,10 @@ func (a *Adapter) ReadPatientAppointments(ctx context.Context, query domain.Pati
 		return advancedmd.AppointmentRead{ProviderReads: providerReads}, result.Err
 	}
 	return advancedmd.AppointmentRead{
-		Appointments:  append([]domain.PatientAppointment{}, result.Read.Appointments...),
-		Complete:      result.Read.Complete || !configured,
-		ProviderReads: providerReads,
+		Appointments:   append([]domain.PatientAppointment{}, result.Read.Appointments...),
+		CompletedVisit: a.CompletedVisits[query.PatientID],
+		Complete:       result.Read.Complete || !configured,
+		ProviderReads:  providerReads,
 	}, nil
 }
 

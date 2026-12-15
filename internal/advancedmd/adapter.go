@@ -231,6 +231,7 @@ func (a *Adapter) ReadPatientAppointments(ctx context.Context, query domain.Pati
 	read := patientAppointmentRead(rawAppointments, patientIDNumber, lookup.officeByColumn, nil, &cutoff)
 	appendUnmappedVisits(&read, scheduled)
 	normalizePatientAppointments(&read)
+	read.CompletedVisit = hasCompletedVisit(visits)
 	read.ProviderReads = providerReads
 	return read, nil
 }
@@ -244,9 +245,13 @@ func (a *Adapter) HasCompletedVisit(ctx context.Context, patientID string) (bool
 	if err != nil {
 		return false, a.classify(token, err)
 	}
+	return hasCompletedVisit(visits), nil
+}
+
+func hasCompletedVisit(visits []clients.PatientVisit) bool {
 	return slices.ContainsFunc(visits, func(visit clients.PatientVisit) bool {
 		return visit.Status == completedVisitStatus
-	}), nil
+	})
 }
 
 func appendUnmappedVisits(read *AppointmentRead, scheduled []clients.PatientVisit) {

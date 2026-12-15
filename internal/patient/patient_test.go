@@ -3,6 +3,8 @@ package patient_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"log"
 	"slices"
 	"strings"
@@ -723,6 +725,35 @@ func TestResolveRefreshesKnownPatientByID(t *testing.T) {
 	}
 }
 
+func TestResolveReportsWhetherThePatientHasACompletedVisit(t *testing.T) {
+	office, _ := domain.LookupOffice("Spring Hill")
+	for name, seen := range map[string]bool{"never seen": false, "seen before": true} {
+		t.Run(name, func(t *testing.T) {
+			amd := advancedmdtest.NewAdapter()
+			amd.Demographics["123"] = domain.PatientDemographics{InsuranceStateKnown: true, FullName: "DOE,JANE", DOB: "01/15/1980"}
+			amd.CompletedVisits["123"] = seen
+
+			got, err := patient.New(amd, testAppointmentTokens, testNow).Resolve(context.Background(), patient.ResolveQuery{
+				PatientID: "123",
+				OfficeID:  office.ID,
+			})
+			if err != nil || got.Status != patient.StatusVerified {
+				t.Fatalf("Resolve() = %+v, %v; want a verified patient", got, err)
+			}
+			if got.HasCompletedVisit == nil || *got.HasCompletedVisit != seen {
+				t.Fatalf("HasCompletedVisit = %v, want %t", got.HasCompletedVisit, seen)
+			}
+			wire, err := json.Marshal(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := fmt.Sprintf(`"hasCompletedVisit":%t`, seen); !strings.Contains(string(wire), want) {
+				t.Fatalf("reply = %s, want %s", wire, want)
+			}
+		})
+	}
+}
+
 func TestResolveFlagsBadDebtPatient(t *testing.T) {
 	office, _ := domain.LookupOffice("Spring Hill")
 	for _, badDebt := range []bool{true, false} {
@@ -832,6 +863,9 @@ func TestResolveKeepsVerifiedPatientWhenAppointmentsFail(t *testing.T) {
 	}
 	if got.AppointmentsStatus != patient.AppointmentsError {
 		t.Fatalf("AppointmentsStatus = %q, want error", got.AppointmentsStatus)
+	}
+	if got.HasCompletedVisit != nil {
+		t.Fatalf("HasCompletedVisit = %t, want unknown when the visit read failed", *got.HasCompletedVisit)
 	}
 	if got.ProviderFailure != safeerrors.CategoryUpstreamStatus {
 		t.Fatalf("ProviderFailure = %q, want upstream_status", got.ProviderFailure)

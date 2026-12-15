@@ -472,6 +472,17 @@ func patientAppointmentScenarios() []scenario {
 			want: outcome{Value: advancedmd.AppointmentRead{Appointments: []domain.PatientAppointment{}, Complete: true, ProviderReads: 1}},
 		},
 		{
+			name: "patient appointments report a completed visit",
+			op:   "ReadPatientAppointments",
+			amd: func(p *advancedmdtest.Provider) {
+				reply(p, "getpatientvisits", results(`{"@visitcount":"1","visitlist":{"visit":
+					{"@id":"9570263","@visitstartdatetime":"2026-07-03T09:00:00","@apptstatus":"3"}}}`))
+			},
+			fake: func(f *advancedmdtest.Adapter) { f.CompletedVisits["123"] = true },
+			call: readPatientAppointments("123"),
+			want: outcome{Value: advancedmd.AppointmentRead{Appointments: []domain.PatientAppointment{}, CompletedVisit: true, Complete: true, ProviderReads: 1}},
+		},
+		{
 			name: "patient appointments with a row missing its patient are incomplete",
 			op:   "ReadPatientAppointments",
 			amd: func(p *advancedmdtest.Provider) {

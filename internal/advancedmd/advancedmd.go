@@ -88,9 +88,10 @@ type SchedulingRecords interface {
 }
 
 type AppointmentRead struct {
-	Appointments  []domain.PatientAppointment
-	Complete      bool
-	ProviderReads int
+	Appointments   []domain.PatientAppointment
+	CompletedVisit bool
+	Complete       bool
+	ProviderReads  int
 }
 
 type AppointmentDayQuery struct {
