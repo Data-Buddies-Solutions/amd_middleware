@@ -1,0 +1,24 @@
+displayName: abita-middleware scheduler job failures
+combiner: OR
+enabled: true
+userLabels:
+  service: abita-middleware
+documentation:
+  mimeType: text/markdown
+  content: >-
+    A Cloud Scheduler job for abita-middleware failed. Read the job_id on the
+    log entry: abita-middleware-session-maintenance is the twelve-hourly
+    AdvancedMD login refresh and abita-middleware-insurance-refresh is the
+    per-minute insurance catalog refresh. A 503 from session maintenance means
+    the AdvancedMD login is failing.
+alertStrategy:
+  autoClose: 1800s
+  notificationRateLimit:
+    period: 3600s
+conditions:
+  - displayName: abita-middleware scheduler attempt failed
+    conditionMatchedLog:
+      filter: >-
+        resource.type="cloud_scheduler_job"
+        AND resource.labels.job_id=~"^abita-middleware-"
+        AND severity>=ERROR

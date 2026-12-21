@@ -1,0 +1,16 @@
+description: Count of abita-middleware API requests that ended in a provider failure.
+filter: >-
+  resource.type="cloud_run_revision"
+  AND resource.labels.service_name="abita-middleware"
+  AND jsonPayload.outcome_category="provider_failure"
+  AND jsonPayload.route_template=~"^/api/"
+labelExtractors:
+  route_template: EXTRACT(jsonPayload.route_template)
+  provider_failure_category: EXTRACT(jsonPayload.provider_failure_category)
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  unit: "1"
+  labels:
+    - key: route_template
+    - key: provider_failure_category

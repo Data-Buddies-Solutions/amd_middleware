@@ -1,0 +1,31 @@
+displayName: abita-middleware provider failures
+combiner: OR
+enabled: true
+userLabels:
+  service: abita-middleware
+documentation:
+  mimeType: text/markdown
+  content: >-
+    abita-middleware API requests are ending in provider_failure. Group the
+    abita_middleware_provider_failure_count metric by provider_failure_category:
+    unavailable means the AdvancedMD session cannot log in (check the AdvancedMD
+    API user and secret, then POST /ops/session/maintenance); upstream_status or
+    invalid_response mean AdvancedMD is answering with errors. Counts only, no
+    patient data.
+alertStrategy:
+  autoClose: 1800s
+conditions:
+  - displayName: Three or more provider failures in ten minutes
+    conditionThreshold:
+      filter: >-
+        metric.type="logging.googleapis.com/user/abita_middleware_provider_failure_count"
+        AND resource.type="cloud_run_revision"
+      aggregations:
+        - alignmentPeriod: 600s
+          perSeriesAligner: ALIGN_SUM
+          crossSeriesReducer: REDUCE_SUM
+      comparison: COMPARISON_GT
+      thresholdValue: 2
+      duration: 0s
+      trigger:
+        count: 1

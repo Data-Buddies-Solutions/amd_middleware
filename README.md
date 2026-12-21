@@ -571,6 +571,25 @@ Deployment configuration and verification live in the
 [deployment script](scripts/deploy-cloud-run.sh) and
 [staging verification](scripts/staging_deployment.py).
 
+### Alerts
+
+[monitoring](monitoring) holds the Cloud Monitoring definitions. The log-based
+metric counts `provider_failure` outcomes on `/api/` routes; one policy fires on
+three or more in ten minutes, another on any failed Cloud Scheduler attempt for
+an `abita-middleware-*` job. Apply once per project, then again after a change
+(replace `create` with `update` and pass the metric name or policy id):
+
+```bash
+gcloud logging metrics create abita_middleware_provider_failure_count \
+  --config-from-file=monitoring/provider-failure.log-metric.yaml
+gcloud monitoring policies create \
+  --policy-from-file=monitoring/provider-failure.alert-policy.yaml \
+  --notification-channels=CHANNEL_ID
+gcloud monitoring policies create \
+  --policy-from-file=monitoring/scheduler-failure.alert-policy.yaml \
+  --notification-channels=CHANNEL_ID
+```
+
 ### Staging follows each release
 
 The staging Cloud Run service `abita-middleware-sandbox` (`AMD_ENV=sandbox`,
