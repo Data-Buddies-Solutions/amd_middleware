@@ -497,7 +497,6 @@ Operational routes have separate contracts:
 | --- | --- |
 | `GET /health`, `GET /live` | Process liveness; no provider call |
 | `GET /ready` | Local initialization readiness; no provider call; a 200 writes no request log line. The port opens only after a Product insurance catalog is installed |
-| `GET /metrics` | PHI-free patient mutation counters |
 | `POST /ops/session/maintenance` | Google-signed OIDC identity; never `API_SECRET` |
 | `POST /ops/insurance/refresh` | The same OIDC identity; re-reads Product's insurance revision and installs it only when its ID changed and it validates; `204`, or a redacted `503` that keeps the current catalog |
 

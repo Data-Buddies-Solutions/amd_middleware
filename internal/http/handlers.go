@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -54,21 +53,6 @@ func (h *Handlers) HandleLive(w http.ResponseWriter, _ *http.Request) {
 func (h *Handlers) HandleReady(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Write([]byte(`{"status":"ready"}`))
-}
-
-func (h *Handlers) HandleMetrics(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	fmt.Fprintln(w, "# HELP patient_mutation_outcomes_total Patient mutation outcomes by operation and category.")
-	fmt.Fprintln(w, "# TYPE patient_mutation_outcomes_total counter")
-	for _, metric := range patientmodule.MutationMetricSnapshot() {
-		fmt.Fprintf(
-			w,
-			"patient_mutation_outcomes_total{operation=%q,outcome=%q} %d\n",
-			metric.Operation,
-			metric.Outcome,
-			metric.Count,
-		)
-	}
 }
 
 func (h *Handlers) HandleSessionMaintenance(w http.ResponseWriter, r *http.Request) {

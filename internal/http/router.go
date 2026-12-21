@@ -16,7 +16,6 @@ func NewRouter(handlers *Handlers, apiSecret string, maintenanceAuthorizer Maint
 	r.Get("/health", handlers.HandleLive)
 	r.Get("/live", handlers.HandleLive)
 	r.Get("/ready", handlers.HandleReady)
-	r.Get("/metrics", handlers.HandleMetrics)
 
 	r.With(maintenanceAuthMiddleware(maintenanceAuthorizer)).
 		Post("/ops/session/maintenance", handlers.HandleSessionMaintenance)

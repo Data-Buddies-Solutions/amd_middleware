@@ -26,27 +26,15 @@ import (
 	"advancedmd-token-management/internal/session"
 )
 
-func TestMetricsEndpointExposesSafePatientMutationOutcomes(t *testing.T) {
-	const patientID = "patient-identifier-must-not-appear"
-	patientmodule.New(advancedmdtest.NewAdapter(), testAppointmentTokens, testNow).UpdateInsurance(context.Background(), patientmodule.UpdateInsuranceCommand{
-		PatientID: patientID,
-	})
-
+func TestMetricsRouteIsNotServed(t *testing.T) {
 	router := NewRouter(NewHandlers(nil, nil, nil, nil, testNow), "test-secret", nil)
 	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
 	w := httptest.NewRecorder()
 
 	router.ServeHTTP(w, req)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", w.Code)
-	}
-	body := w.Body.String()
-	if !strings.Contains(body, `patient_mutation_outcomes_total{operation="update_insurance",outcome="validation_failed"}`) {
-		t.Fatalf("metrics body = %q", body)
-	}
-	if strings.Contains(body, patientID) {
-		t.Fatalf("metrics exposed patient identifier: %q", body)
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", w.Code)
 	}
 }
 

@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
-	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"advancedmd-token-management/internal/advancedmd"
@@ -15,28 +13,10 @@ import (
 	"advancedmd-token-management/internal/safeerrors"
 )
 
-type MutationMetric struct {
-	Operation string
-	Outcome   string
-	Count     uint64
-}
-
-type mutationMetricKey struct {
-	operation string
-	outcome   string
-}
-
 const (
 	maxReadAttempts = 3
 	readRetryDelay  = 5 * time.Millisecond
 )
-
-var mutationMetrics = struct {
-	sync.Mutex
-	counts map[mutationMetricKey]uint64
-}{
-	counts: make(map[mutationMetricKey]uint64),
-}
 
 func retryRead[T any](ctx context.Context, retryable func(error) bool, read func() (T, error)) (T, error) {
 	var zero T
@@ -116,29 +96,4 @@ func decideInsurance(planID, coverage string, office *domain.OfficeConfig, dob d
 
 func recordMutation(operation, outcome string) {
 	log.Printf("patient-mutation operation=%s category=%s", operation, outcome)
-
-	mutationMetrics.Lock()
-	defer mutationMetrics.Unlock()
-	mutationMetrics.counts[mutationMetricKey{operation: operation, outcome: outcome}]++
-}
-
-func MutationMetricSnapshot() []MutationMetric {
-	mutationMetrics.Lock()
-	defer mutationMetrics.Unlock()
-
-	snapshot := make([]MutationMetric, 0, len(mutationMetrics.counts))
-	for key, count := range mutationMetrics.counts {
-		snapshot = append(snapshot, MutationMetric{
-			Operation: key.operation,
-			Outcome:   key.outcome,
-			Count:     count,
-		})
-	}
-	sort.Slice(snapshot, func(i, j int) bool {
-		if snapshot[i].Operation == snapshot[j].Operation {
-			return snapshot[i].Outcome < snapshot[j].Outcome
-		}
-		return snapshot[i].Operation < snapshot[j].Operation
-	})
-	return snapshot
 }
