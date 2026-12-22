@@ -255,12 +255,21 @@ func (c agreementCase) book(scheduler scheduling.Scheduling, token string) (sche
 }
 
 func (c agreementCase) expectedSlots() []string {
+	for window := range 3 {
+		if want := c.expectedWindow(window * 14); len(want) > 0 {
+			return want
+		}
+	}
+	return nil
+}
+
+func (c agreementCase) expectedWindow(firstOffset int) []string {
 	office, _ := domain.ResolveOffice(c.target.office)
 	length := time.Duration(c.column.Interval) * time.Minute
 	open, closed := clockMinutes(c.column.StartTime), clockMinutes(c.column.EndTime)
 	var want []string
 	for offset := range 14 {
-		day := c.first.AddDate(0, 0, offset)
+		day := c.first.AddDate(0, 0, firstOffset+offset)
 		if c.column.Workweek&(1<<day.Weekday()) == 0 {
 			continue
 		}
