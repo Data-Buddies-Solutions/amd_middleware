@@ -13,11 +13,11 @@ import (
 	"advancedmd-token-management/internal/scheduling"
 )
 
-func TestListReturnsNoneOnlyAfterACompleteWindow(t *testing.T) {
+func TestListReturnsNoneOnlyAfterSixCompleteWeeks(t *testing.T) {
 	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 	searchDate := time.Date(2026, 6, 3, 0, 0, 0, 0, time.UTC)
 	records := recordsWithSetup(testColumn(1513, 620, 1568, "09:00", "09:15", 15))
-	for day := 0; day <= 14; day++ {
+	for day := range 42 {
 		date := searchDate.AddDate(0, 0, day)
 		records.Schedule[date.Format("2006-01-02")] = scheduleRows(1513, nil, []domain.BlockHold{{
 			StartDateTime: date.Add(9 * time.Hour),
@@ -39,7 +39,7 @@ func TestListReturnsNoneOnlyAfterACompleteWindow(t *testing.T) {
 		result.AvailabilityFound ||
 		result.ShouldRetrySameSearch ||
 		result.NextAction != scheduling.AvailabilityNextActionAskDifferentPreferences ||
-		result.SearchedThrough != "2026-06-16" ||
+		result.SearchedThrough != "2026-07-14" ||
 		len(result.Slots) != 0 {
 		t.Fatalf("result = %#v, want explicit no-availability outcome", result)
 	}
