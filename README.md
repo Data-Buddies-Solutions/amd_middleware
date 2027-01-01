@@ -213,9 +213,12 @@ also refuses a `rescheduleToken` as a validation failure; only the reschedule ro
 takes one.
 
 Slots accept `patientId`, `visitType`, `startDate`, `office`, `dob`,
-`insurancePlanId`, and `rescheduleToken`. Each search covers 14 days; use `startDate` to
-move the window. Medical visits search the `all_three` tier and routine vision its
-optical tier, before the age rules.
+`insurancePlanId`, and `rescheduleToken`. Each search covers 14 days from
+`startDate`. If all 14 are complete and empty, it checks the next 14, up to six
+weeks in all, and returns the first window with openings. `searchedFrom` is the
+requested start and `searchedThrough` is the last day checked. An unread day in a
+window makes the search incomplete rather than skipped. Medical visits search the
+`all_three` tier and routine vision its optical tier, before the age rules.
 
 Booking and rescheduling obtain column, profile, start, duration, and routing
 from the verified `bookingToken`. Those fields and `insurancePlan` are no longer

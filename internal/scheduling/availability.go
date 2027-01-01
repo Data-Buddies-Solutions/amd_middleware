@@ -12,7 +12,10 @@ import (
 	"advancedmd-token-management/internal/insurance"
 )
 
-const availabilityWindowDays = 14
+const (
+	availabilityWindowDays = 14
+	availabilitySearchDays = 3 * availabilityWindowDays
+)
 
 type ListCommand struct {
 	PatientID       string `json:"patientId,omitempty"`
@@ -111,7 +114,6 @@ func (s *service) list(ctx context.Context, command ListCommand, patientID domai
 	}
 	searchStartDate := startDate.Format("2006-01-02")
 	maxDate := startDate.AddDate(0, 0, availabilityWindowDays-1)
-	searchEndDate := maxDate.Format("2006-01-02")
 
 	office, err := domain.ResolveOffice(command.Office)
 	if err != nil {
@@ -191,46 +193,86 @@ func (s *service) list(ctx context.Context, command ListCommand, patientID domai
 	if err != nil {
 		return empty, providerError(err, "Appointment scheduling is temporarily unavailable. Please try again.")
 	}
-	var slots []AvailabilitySlotOption
-	searchIncomplete := false
-	unavailableDataChecks := 0
-	searchDate := startDate
-	for _, column := range allowedColumns {
-		if !column.HasUsableSchedule() {
-			searchIncomplete = true
-			unavailableDataChecks++
+	search := windowSearch{office: office, policy: policy, columns: allowedColumns}
+	found := search.window(inventory, startDate, maxDate)
+	if found.empty() {
+		horizon := startDate.AddDate(0, 0, availabilitySearchDays-1)
+		inventory, err = s.readInventory(ctx, allowedColumns, maxDate.AddDate(0, 0, 1), horizon)
+		if err != nil {
+			return empty, providerError(err, "Appointment scheduling is temporarily unavailable. Please try again.")
+		}
+		for found.empty() && maxDate.Before(horizon) {
+			windowStart := maxDate.AddDate(0, 0, 1)
+			maxDate = maxDate.AddDate(0, 0, availabilityWindowDays)
+			found = search.window(inventory, windowStart, maxDate)
 		}
 	}
+	searchEndDate := maxDate.Format("2006-01-02")
 
-	for !searchDate.After(maxDate) {
-		date := searchDate.Format("2006-01-02")
-		workingColumnSet := make(map[int]bool, len(allowedColumns))
-		for _, column := range allowedColumns {
-			if column.WorksOnDay(searchDate.Weekday()) {
-				workingColumnSet[column.ID] = true
-			}
-		}
-		if len(workingColumnSet) == 0 {
-			searchDate = searchDate.AddDate(0, 0, 1)
-			continue
-		}
+	if found.unavailableDataChecks > 0 {
+		return incompleteResponse(requestedDate, searchStartDate, searchEndDate, found.unavailableDataChecks), nil
+	}
+	if found.empty() {
+		return noneResponse(requestedDate, searchStartDate, searchEndDate), nil
+	}
 
-		read := inventory[date]
+	tokenIssuedAt := s.now().UTC()
+	slots, tokenExpiresAt, err := s.signSlots(found.slots, office, routing, dob, slotClaims{patientID: patientID, moveOf: move.appointmentID}, tokenIssuedAt)
+	if err != nil {
+		return empty, schedulingError("Failed to create booking tokens: " + err.Error())
+	}
+	return AvailabilityResponse{
+		Status:                AvailabilityStatusSuccess,
+		Outcome:               AvailabilityOutcomeFound,
+		AvailabilityFound:     true,
+		RequestedDate:         requestedDate,
+		ShouldRetrySameSearch: false,
+		NextAction:            availabilityNextActionOfferSlots,
+		SearchedFrom:          searchStartDate,
+		SearchedThrough:       searchEndDate,
+		BookingTokenExpiresAt: tokenExpiresAt.Format(time.RFC3339),
+		Slots:                 slots,
+	}, nil
+}
+
+type windowSearch struct {
+	office  *domain.OfficeConfig
+	policy  schedulingPolicy
+	columns []domain.SchedulerColumn
+}
+
+type windowResult struct {
+	slots                 []AvailabilitySlotOption
+	unavailableDataChecks int
+}
+
+func (r windowResult) empty() bool {
+	return len(r.slots) == 0 && r.unavailableDataChecks == 0
+}
+
+func (w windowSearch) window(inventory map[string]domain.ScheduleReadResult, start, end time.Time) windowResult {
+	var result windowResult
+	for _, column := range w.columns {
+		if !column.HasUsableSchedule() {
+			result.unavailableDataChecks++
+		}
+	}
+	for day := start; !day.After(end); day = day.AddDate(0, 0, 1) {
+		read := inventory[day.Format("2006-01-02")]
 		var daySlots []AvailabilitySlotOption
-		for _, column := range allowedColumns {
-			if !workingColumnSet[column.ID] {
+		for _, column := range w.columns {
+			if !column.WorksOnDay(day.Weekday()) {
 				continue
 			}
 			columnSchedule, ok := read.Columns[column.ID]
 			if !ok || !columnSchedule.Complete() {
-				searchIncomplete = true
-				unavailableDataChecks++
+				result.unavailableDataChecks++
 				continue
 			}
 
-			displayName := office.Columns[column.ID].DisplayName
-			for _, slot := range column.Slots(searchDate) {
-				decision := policy.Slot(column.ID, slot, columnSchedule)
+			displayName := w.office.Columns[column.ID].DisplayName
+			for _, slot := range column.Slots(day) {
+				decision := w.policy.Slot(column.ID, slot, columnSchedule)
 				if !decision.Bookable {
 					continue
 				}
@@ -247,36 +289,10 @@ func (s *service) list(ctx context.Context, command ListCommand, patientID domai
 				})
 			}
 		}
-
 		sortAvailabilitySlots(daySlots)
-		slots = append(slots, daySlots...)
-		searchDate = searchDate.AddDate(0, 0, 1)
+		result.slots = append(result.slots, daySlots...)
 	}
-
-	if searchIncomplete {
-		return incompleteResponse(requestedDate, searchStartDate, searchEndDate, unavailableDataChecks), nil
-	}
-	if len(slots) == 0 {
-		return noneResponse(requestedDate, searchStartDate, searchEndDate), nil
-	}
-
-	tokenIssuedAt := s.now().UTC()
-	slots, tokenExpiresAt, err := s.signSlots(slots, office, routing, dob, slotClaims{patientID: patientID, moveOf: move.appointmentID}, tokenIssuedAt)
-	if err != nil {
-		return empty, schedulingError("Failed to create booking tokens: " + err.Error())
-	}
-	return AvailabilityResponse{
-		Status:                AvailabilityStatusSuccess,
-		Outcome:               AvailabilityOutcomeFound,
-		AvailabilityFound:     true,
-		RequestedDate:         requestedDate,
-		ShouldRetrySameSearch: false,
-		NextAction:            availabilityNextActionOfferSlots,
-		SearchedFrom:          searchStartDate,
-		SearchedThrough:       searchEndDate,
-		BookingTokenExpiresAt: tokenExpiresAt.Format(time.RFC3339),
-		Slots:                 slots,
-	}, nil
+	return result
 }
 
 func insuranceNotClearedResponse(requestedDate string, decision insurance.InsuranceDecision) AvailabilityResponse {
